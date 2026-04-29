@@ -1,0 +1,36 @@
+import { NextResponse } from "next/server";
+import bcrypt from "bcrypt";
+import prisma from "@/lib/prisma";
+
+export async function POST(req: Request) {
+  try {
+    const { email, password, name } = await req.json();
+
+    if (!email || !password || !name) {
+      return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    }
+
+    if (!email.endsWith("@acity.edu.gh")) {
+      return NextResponse.json({ error: "Unauthorized email domain" }, { status: 403 });
+    }
+
+    const existingUser = await prisma.user.findUnique({ where: { email } });
+    if (existingUser) {
+      return NextResponse.json({ error: "User already exists" }, { status: 400 });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const user = await prisma.user.create({
+      data: {
+        email,
+        password: hashedPassword,
+        name,
+        isAdmin: email === "admin@acity.edu.gh", // Quick hack for admin setup, can be improved
+      },
+    });
+
+    return NextResponse.json({ message: "User created" }, { status: 201 });
+  } catch (error) {
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
+  }
+}

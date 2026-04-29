@@ -1,0 +1,55 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String         @id @default(cuid())
+  name           String?
+  email          String         @unique
+  password       String
+  bio            String?
+  skillsOffered  String? // Stored as comma-separated or JSON string
+  skillsNeeded   String? // Stored as comma-separated or JSON string
+  isAdmin        Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  listings       Listing[]
+  sentNotifications     Notification[] @relation("SentNotifications")
+  receivedNotifications Notification[] @relation("ReceivedNotifications")
+}
+
+model Listing {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  category    String   // "ITEM" | "SKILL"
+  type        String   // "OFFER" | "REQUEST"
+  status      String   @default("AVAILABLE") // "AVAILABLE" | "SWAPPED" | "SOLD"
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  notifications Notification[]
+}
+
+model Notification {
+  id         String   @id @default(cuid())
+  type       String   @default("INTEREST")
+  message    String
+  listingId  String
+  listing    Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  senderId   String
+  sender     User     @relation("SentNotifications", fields: [senderId], references: [id])
+  receiverId String
+  receiver   User     @relation("ReceivedNotifications", fields: [receiverId], references: [id])
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
